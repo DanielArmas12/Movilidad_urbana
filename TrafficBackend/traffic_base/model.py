@@ -22,6 +22,7 @@ class CityModel(Model):
 
         self.num_agents = N
         self.traffic_lights = []
+        self.destinations = []
 
         # Load the map file. The map file is a text file where each character represents an agent.
         with open("city_files/2025_base.txt") as baseFile:
@@ -56,8 +57,53 @@ class CityModel(Model):
 
                     elif col == "D":
                         agent = Destination(self, cell)
+                        self.destinations.append(cell)
 
+        self.corners = [
+            self.grid[(0,0)],
+            self.grid[(self.width-1, 0)],
+            self.grid[(0, self.height- 1)],
+            self.grid[(self.width -1, self.height - 1)]
+        ]
+
+        for corner in self.corners:
+            destination = self.random.choice(self.destinations)
+            Car(self, corner, destination)
+
+        print(self.direction_of(self.cell_at(0, 0)))
+        print(self.direction_of(self.cell_at(11, 0)))
+        print(self.direction_of(self.cell_at(2, 2)))
         self.running = True
+
+    def get_agent(self, cell, kind):
+        for i in cell.agents:
+            if isinstance(i, kind):
+                return i
+        return None
+
+    def cell_at(self, x, y):
+        if 0<= x < self.width and 0<= y < self.height:
+            return self.grid[(x,y)]
+        return None
+
+    def direction_of(self, cell):
+        road = self.get_agent(cell, Road)
+        if road:
+            return road.direction 
+
+        if self.get_agent(cell, Traffic_Light):
+            x = cell.coordinate[0]
+            y = cell.coordinate[1]
+            for direction in Moves:
+                paso = Moves[direction]
+                dx = paso[0]
+                dy = paso[1]
+                prev = self.cell_at(x-dx, y-dy)
+                if prev:
+                    r = self.get_agent(prev, Road)
+                    if r and r.direction == direction:
+                        return direction
+        return None
 
     def step(self):
         """Advance the model by one step."""

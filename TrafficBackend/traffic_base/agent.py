@@ -1,10 +1,12 @@
 from mesa.discrete_space import CellAgent, FixedAgent
 
+Moves = {"Up": (0, 1), "Down": (0, -1), "Left": (-1, 0), "Right": (1, 0)}
+
 class Car(CellAgent):
     """
     Agent that moves randomly.
     """
-    def __init__(self, model, cell):
+    def __init__(self, model, cell, destination):
         """
         Creates a new random agent.
         Args:
@@ -13,6 +15,8 @@ class Car(CellAgent):
         """
         super().__init__(model)
         self.cell = cell
+        self.destination = destination
+        print(f"Coche en {cell.coordinate} va a {destination.coordinate}")
 
     def step(self):
         """ 
