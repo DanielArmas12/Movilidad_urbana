@@ -25,7 +25,7 @@ import { cubeFaceColors } from '../libs/shapes.ts';
 
 // Functions and arrays for the communication with the API
 import { agents, obstacles, initAgentsModel,
-         update, getAgents, getObstacles } from '../libs/api_connection.js';
+         update, getAgents, getObstacles, trafficLights, getTrafficLights } from '../libs/api_connection.js';
 
 // Define the shader code, using GLSL 3.00
 import vsColorGLSL from '../assets/shaders/vs_color.glsl?raw';
@@ -141,6 +141,9 @@ class APIConnectionScene extends Scene {
 
         this.renderObstacles(viewProjectionMatrix, deltaTime);
         this.renderAgents(viewProjectionMatrix, deltaTime);
+        for (const i of trafficLights) {
+                this.prepareObject(i, viewProjectionMatrix);
+        }
 
         // Update the scene after the elapsed duration
         if (this.elapsed >= this.settings.updateDelay) {
@@ -205,6 +208,7 @@ async function main(): Promise<number> {
     // Get the agents and obstacles
     await getAgents(scene, 'cube');
     await getObstacles(scene, 'cube');
+    await getTrafficLights(scene, 'cube');
 
     scene.setupUI();
     scene.draw(0);

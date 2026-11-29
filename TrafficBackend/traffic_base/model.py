@@ -24,6 +24,7 @@ class CityModel(Model):
         self.num_agents = N
         self.traffic_lights = []
         self.destinations = []
+        self.arrived = 0
 
         # Load the map file. The map file is a text file where each character represents an agent.
         with open("city_files/2025_base.txt") as baseFile:
@@ -66,11 +67,8 @@ class CityModel(Model):
             self.grid[(0, self.height- 1)],
             self.grid[(self.width -1, self.height - 1)]
         ]
-
-        for corner in self.corners:
-            destination = self.random.choice(self.destinations)
-            Car(self, corner, destination)
-
+        self.graph = self.build_graph()
+        self.spawn_cars()
         self.running = True
 
     def get_agent(self, cell, kind):
@@ -141,6 +139,25 @@ class CityModel(Model):
                         G.add_edge(cell.coordinate, diagonal.coordinate)
         return G
 
+    def heuristica(self, a, b):
+        return (abs(a[0] - b[0]) + abs(a[1] - b[1]))
+
+    def find_path(self, start, goal):
+        try:
+            coordenadas = nx.astar_path(self.graph, start.coordinate, goal.coordinate, heuristic=self.heuristica)
+        except nx.NetworkXNoPath:
+            return []
+        return [self.grid[c] for c in coordenadas[1:]]
+
+    def spawn_cars(self):
+        for corner in self.corners:
+            if self.get_agent(corner, Car):
+                continue
+            destination = self.random.choice(self.destinations)
+            Car(self, corner, destination)
+
     def step(self):
         """Advance the model by one step."""
         self.agents.shuffle_do("step")
+        if self.steps % 10 == 0:
+            self.spawn_cars()

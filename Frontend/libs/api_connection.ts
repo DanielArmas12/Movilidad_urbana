@@ -98,9 +98,23 @@ export async function getAgents(
                         current_agent.oldPosArray = current_agent.posArray;
                         current_agent.setPosition(agent.x, agent.y, agent.z);
                     }
+                    else{
+                            const newAgent = scene.duplicateObject(name + agent.id, name, randomColor());
+                            newAgent.id = agent.id;
+                            newAgent.setPosition(agent.x, agent.y, agent.z);
+                            // Store the initial position
+                            newAgent['oldPosArray'] = newAgent.posArray;
+                            agents.push(newAgent);
+                    }
 
                     //console.log("OLD: ", current_agent.oldPosArray,
                     //            " NEW: ", current_agent.posArray);
+                }
+            }
+            const ids = result.positions.map((a: any) => a.id);
+            for (let i =agents.length - 1; i>=0; i--){
+                if(!ids.includes(agents[i].id)){
+                    agents.splice(i, 1);
                 }
             }
         }
@@ -161,10 +175,41 @@ export async function update(
             await getAgents(scene, name);
             // Log a message indicating that the agents have been updated
             //console.log("Updated agents");
+            await getTrafficLights(scene, name);
         }
 
     } catch (error) {
         // Log any errors that occur during the request
+        console.log(error);
+    }
+}
+
+export const trafficLights: Object3DProgram[] = [];
+
+export async function getTrafficLights(scene: Scene, name: string){
+    try{
+        let response = await fetch(agent_server_uri + "getTrafficLights");
+        if (response.ok){
+            let result = await response.json();
+            for(const light of result.positions){
+                let current = trafficLights.find((o) => o.id == light.id);
+                if(current == undefined){
+                    current = scene.duplicateObject(name + light.id, name, [0, 0, 0, 1]);
+                    current.id = light.id;
+                    current.setPosition(light.x, light.y, light.z);
+                    current.transforms.s = {x:0.3, y:2, z: 0.3};
+                    trafficLights.push(current);
+                }
+                if (light.state){
+                    current.color = [0, 1, 0, 1];
+                }
+                else{
+                    current.color = [1, 0, 0, 1];
+                }
+            }
+        }
+    }
+    catch (error){
         console.log(error);
     }
 }

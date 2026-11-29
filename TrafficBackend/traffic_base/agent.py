@@ -16,13 +16,28 @@ class Car(CellAgent):
         super().__init__(model)
         self.cell = cell
         self.destination = destination
-        print(f"Coche en {cell.coordinate} va a {destination.coordinate}")
+        self.path = model.find_path(cell, destination)
+
+    def can_move(self, cell):
+        for i in cell.agents:
+            if isinstance(i, Car):
+                return False
+            if isinstance(i, Traffic_Light) and not i.state:
+                return False
+        return True
 
     def step(self):
-        """ 
-        Determines the new direction it will take, and then moves
-        """
-        pass
+        if not self.path:
+            return
+        siguiente = self.path[0]
+        if not self.can_move(siguiente):
+            return
+        self.cell = siguiente
+        self.path.pop(0)
+        if self.cell == self.destination:
+            self.model.arrived += 1
+            print(f"LLego un coche, Total: {self.model.arrived}")
+            self.remove()
 
 class Traffic_Light(FixedAgent):
     """
