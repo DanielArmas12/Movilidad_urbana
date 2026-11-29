@@ -2,6 +2,7 @@ from mesa import Model
 from mesa.discrete_space import OrthogonalMooreGrid
 from .agent import *
 import json
+import networkx as nx
 
 
 class CityModel(Model):
@@ -70,9 +71,6 @@ class CityModel(Model):
             destination = self.random.choice(self.destinations)
             Car(self, corner, destination)
 
-        print(self.direction_of(self.cell_at(0, 0)))
-        print(self.direction_of(self.cell_at(11, 0)))
-        print(self.direction_of(self.cell_at(2, 2)))
         self.running = True
 
     def get_agent(self, cell, kind):
@@ -104,6 +102,44 @@ class CityModel(Model):
                     if r and r.direction == direction:
                         return direction
         return None
+
+    def build_graph(self):
+        G = nx.DiGraph()
+        for cell in self.grid.all_cells:
+            direction = self.direction_of(cell)
+            if direction is None:
+                continue
+            x = cell.coordinate[0]
+            y = cell.coordinate[1]
+            paso = Moves[direction]
+            dx = paso[0]
+            dy = paso[1]
+
+            #Keep straight
+            ahead=self.cell_at(x+dx, y+dy)
+            if ahead and self.direction_of(ahead) is not None:
+                G.add_edge(cell.coordinate, ahead.coordinate)
+            #Destination
+            for direction2 in Moves:
+                paso2 = Moves[direction2]
+                n = self.cell_at(x + paso2[0], y + paso2[1])
+                if n and self.get_agent(n, Destination):
+                    G.add_edge(cell.coordinate, n.coordinate)
+            #Turn
+            for direction2 in Moves:
+                if direction2 == direction:
+                    continue
+                paso2 = Moves[direction2]
+                side = self.cell_at(x + paso2[0], y + paso2[1])
+                if side and self.get_agent(side, Road) and self.direction_of(side) == direction2:
+                    G.add_edge(cell.coordinate, side.coordinate)
+            #Varios carriles
+            if self.get_agent(cell, Road):
+                for costado in [(dy, dx), (-dy, -dx)]:
+                    diagonal = self.cell_at(x+dx + costado[0], y + dy + costado[1])
+                    if diagonal and self.direction_of(diagonal) == direction:
+                        G.add_edge(cell.coordinate, diagonal.coordinate)
+        return G
 
     def step(self):
         """Advance the model by one step."""
