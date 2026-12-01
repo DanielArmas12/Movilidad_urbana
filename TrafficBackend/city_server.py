@@ -143,13 +143,15 @@ def updateModel():
     global currentStep, cityModel
     if request.method == "GET":
         try:
-            # Update the model and return a message to WebGL saying that the model was updated successfully
-            cityModel.step()
-            currentStep += 1
+            # Update the model only while it is running
+            if cityModel.running:
+                cityModel.step()
+                currentStep += 1
             return jsonify(
                 {
                     "message": f"Model updated to step {currentStep}.",
                     "currentStep": currentStep,
+                    "running": cityModel.running,
                 }
             )
         except Exception as e:

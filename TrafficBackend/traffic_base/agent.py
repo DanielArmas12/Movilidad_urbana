@@ -26,11 +26,25 @@ class Car(CellAgent):
                 return False
         return True
 
+    def must_yield(self, cell):
+        """Cede el paso si entra de lado a una vía y viene un coche por detrás de esa celda."""
+        here = self.model.direction_of(self.cell)
+        there = self.model.direction_of(cell)
+        if there is None or here == there:
+            return False
+        dx, dy = Moves[there]
+        x, y = cell.coordinate
+        sx, sy = self.cell.coordinate
+        if (x - sx, y - sy) == (dx, dy):
+            return False
+        behind = self.model.cell_at(x - dx, y - dy)
+        return behind is not None and self.model.get_agent(behind, Car) is not None
+
     def step(self):
         if not self.path:
             return
         siguiente = self.path[0]
-        if not self.can_move(siguiente):
+        if not self.can_move(siguiente) or self.must_yield(siguiente):
             return
         self.cell = siguiente
         self.path.pop(0)

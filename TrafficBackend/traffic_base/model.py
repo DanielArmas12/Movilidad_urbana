@@ -150,11 +150,16 @@ class CityModel(Model):
         return [self.grid[c] for c in coordenadas[1:]]
 
     def spawn_cars(self):
+        spawned = 0
         for corner in self.corners:
             if self.get_agent(corner, Car):
                 continue
             destination = self.random.choice(self.destinations)
             Car(self, corner, destination)
+            spawned += 1
+        if spawned == 0:
+            self.running = False
+            print("Simulación detenida: ya no se pueden agregar más coches")
 
     def step(self):
         """Advance the model by one step."""
