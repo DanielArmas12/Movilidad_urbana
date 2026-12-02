@@ -1,0 +1,38 @@
+# Movilidad Urbana - barrio popular de la CDMX (low-poly)
+# Unidades: 1 = una celda del grid (~4.5 m). Origen al nivel del suelo, frente hacia +Z, Y hacia arriba.
+# Materiales pintura1/2/3: color por instancia (fachada / acento / azotea). Ver barrio.mtl.
+# Modelo: pasoPeatonal (streets)
+mtllib barrio.mtl
+o pasoPeatonal
+v -0.5 0.004 0.45
+v 0.5 0.004 0.45
+v 0.5 0.004 0.38
+v -0.5 0.004 0.38
+v -0.45 0.004 0.3
+v -0.35 0.004 0.3
+v -0.35 0.004 -0.42
+v -0.45 0.004 -0.42
+v -0.25 0.004 0.3
+v -0.15 0.004 0.3
+v -0.15 0.004 -0.42
+v -0.25 0.004 -0.42
+v -0.05 0.004 0.3
+v 0.05 0.004 0.3
+v 0.05 0.004 -0.42
+v -0.05 0.004 -0.42
+v 0.15 0.004 0.3
+v 0.25 0.004 0.3
+v 0.25 0.004 -0.42
+v 0.15 0.004 -0.42
+v 0.35 0.004 0.3
+v 0.45 0.004 0.3
+v 0.45 0.004 -0.42
+v 0.35 0.004 -0.42
+vn 0 1 0
+usemtl color_e8e6dc
+f 1//1 2//1 3//1 4//1
+f 5//1 6//1 7//1 8//1
+f 9//1 10//1 11//1 12//1
+f 13//1 14//1 15//1 16//1
+f 17//1 18//1 19//1 20//1
+f 21//1 22//1 23//1 24//1

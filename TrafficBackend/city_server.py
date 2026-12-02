@@ -120,6 +120,39 @@ def getObstacles():
             print(e)
             return jsonify({"message": "Error with obstacle positions"}), 500
 
+# This route sends the static layout of the city, so the frontend can draw
+# streets, sidewalks, buildings and parking lots with their 3D models.
+# Each cell has its type and, for roads and traffic lights, the direction of traffic.
+@app.route("/getMap", methods=["GET"])
+@cross_origin()
+def getMap():
+    global cityModel
+
+    try:
+        cells = []
+        for cell in cityModel.grid.all_cells:
+            kind = "empty"
+            for agent in cell.agents:
+                if isinstance(agent, Traffic_Light):
+                    kind = "traffic_light"
+                    break
+                if isinstance(agent, Road):
+                    kind = "road"
+                elif isinstance(agent, Obstacle):
+                    kind = "obstacle"
+                elif isinstance(agent, Destination):
+                    kind = "destination"
+            cells.append({
+                "x": cell.coordinate[0],
+                "z": cell.coordinate[1],
+                "type": kind,
+                "direction": cityModel.direction_of(cell),
+            })
+        return jsonify({"width": cityModel.width, "height": cityModel.height, "cells": cells})
+    except Exception as e:
+        print(e)
+        return jsonify({"message": "Error with the city map"}), 500
+
 @app.route("/getTrafficLights", methods=["GET"])
 @cross_origin()
 def getTrafficLights():

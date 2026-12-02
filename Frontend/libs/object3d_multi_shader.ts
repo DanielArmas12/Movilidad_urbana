@@ -55,6 +55,8 @@ export class GeometryTemplate {
 export class Object3DProgram {
     transforms: ObjectTransforms;
     color: Color;
+    // Second per-instance color (paint slot 2 of the low-poly models)
+    accentColor: Color = [1, 1, 1, 1];
     shininess: number = 100;
     texture: WebGLTexture | null = null;
     readonly template: GeometryTemplate;
@@ -114,6 +116,8 @@ export class Object3DProgram {
         const copy = Object.create(Object3DProgram.prototype) as Object3DProgram;
         (copy as { template: GeometryTemplate }).template = this.template;
         copy.color = color;
+        copy.accentColor = [...this.accentColor] as Color;
+        copy.shininess = this.shininess;
         copy.transforms = cloneTransforms(this.transforms);
         return copy;
     }

@@ -11,6 +11,17 @@
 import { randomColor } from '../libs/color.ts';
 import { Object3DProgram } from './object3d_multi_shader';
 import { Scene } from '../libs/scene_multi_shader.js';
+import { type CityMap } from '../src/city.ts';
+
+/*
+ * The scene decides which 3D model represents each agent. These callbacks
+ * create the objects (already positioned) and show the traffic light state.
+ */
+export interface AgentViews {
+    createCar(id: string, x: number, z: number): Object3DProgram;
+    createTrafficLight(id: string, x: number, z: number): Object3DProgram;
+    setTrafficLightState(light: Object3DProgram, green: boolean): void;
+}
 
 // Define the agent server URI
 const agent_server_uri = "http://localhost:8585/";
@@ -56,11 +67,9 @@ export async function initAgentsModel() {
 
 /*
  * Retrieves the current positions of all agents from the agent server.
+ * New cars are created with views.createCar, cars that left are removed.
  */
-export async function getAgents(
-    scene: Scene,
-    name: string,
-) {
+export async function getAgents(views: AgentViews) {
     try {
         // Send a GET request to the agent server to retrieve the agent positions
         let response = await fetch(agent_server_uri + "getAgents");
@@ -70,50 +79,26 @@ export async function getAgents(
             // Parse the response as JSON
             let result = await response.json();
 
-            // Log the agent positions
-            //console.log("getAgents positions: ", result.positions)
+            for (const agent of result.positions) {
+                const current_agent = agents.find((object3d) => object3d.id == agent.id);
 
-            // Check if the agents array is empty
-            if (agents.length == 0) {
-                // Create new agents and add them to the agents array
-                for (const agent of result.positions) {
-                    const newAgent = scene.duplicateObject(name + agent.id, name, randomColor());
+                if (current_agent != undefined) {
+                    // Update the agent's position, keeping the height chosen by the scene
+                    current_agent.oldPosArray = current_agent.posArray;
+                    current_agent.setPosition(agent.x, current_agent.transforms.t.y, agent.z);
+                } else {
+                    const newAgent = views.createCar(agent.id, agent.x, agent.z);
                     newAgent.id = agent.id;
-                    newAgent.setPosition(agent.x, agent.y, agent.z);
                     // Store the initial position
-                    newAgent['oldPosArray'] = newAgent.posArray;
+                    newAgent.oldPosArray = newAgent.posArray;
                     agents.push(newAgent);
                 }
-                // Log the agents array
-                //console.log("Agents:", agents);
-
-            } else {
-                // Update the positions of existing agents
-                for (const agent of result.positions) {
-                    const current_agent = agents.find((object3d) => object3d.id == agent.id);
-
-                    // Check if the agent exists in the agents array
-                    if(current_agent != undefined){
-                        // Update the agent's position
-                        current_agent.oldPosArray = current_agent.posArray;
-                        current_agent.setPosition(agent.x, agent.y, agent.z);
-                    }
-                    else{
-                            const newAgent = scene.duplicateObject(name + agent.id, name, randomColor());
-                            newAgent.id = agent.id;
-                            newAgent.setPosition(agent.x, agent.y, agent.z);
-                            // Store the initial position
-                            newAgent['oldPosArray'] = newAgent.posArray;
-                            agents.push(newAgent);
-                    }
-
-                    //console.log("OLD: ", current_agent.oldPosArray,
-                    //            " NEW: ", current_agent.posArray);
-                }
             }
+
+            // Remove the cars that reached their destination
             const ids = result.positions.map((a: any) => a.id);
-            for (let i =agents.length - 1; i>=0; i--){
-                if(!ids.includes(agents[i].id)){
+            for (let i = agents.length - 1; i >= 0; i--) {
+                if (!ids.includes(agents[i].id)) {
                     agents.splice(i, 1);
                 }
             }
@@ -161,21 +146,16 @@ export async function getObstacles(
 /*
  * Updates the agent positions by sending a request to the agent server.
  */
-export async function update(
-    scene: Scene,
-    name: string,
-) {
+export async function update(views: AgentViews) {
     try {
         // Send a request to the agent server to update the agent positions
         let response = await fetch(agent_server_uri + "update");
 
         // Check if the response was successful
         if (response.ok) {
-            // Retrieve the updated agent positions
-            await getAgents(scene, name);
-            // Log a message indicating that the agents have been updated
-            //console.log("Updated agents");
-            await getTrafficLights(scene, name);
+            // Retrieve the updated agent positions and traffic light states
+            await getAgents(views);
+            await getTrafficLights(views);
         }
 
     } catch (error) {
@@ -186,30 +166,39 @@ export async function update(
 
 export const trafficLights: Object3DProgram[] = [];
 
-export async function getTrafficLights(scene: Scene, name: string){
-    try{
+export async function getTrafficLights(views: AgentViews) {
+    try {
         let response = await fetch(agent_server_uri + "getTrafficLights");
-        if (response.ok){
+        if (response.ok) {
             let result = await response.json();
-            for(const light of result.positions){
+            for (const light of result.positions) {
                 let current = trafficLights.find((o) => o.id == light.id);
-                if(current == undefined){
-                    current = scene.duplicateObject(name + light.id, name, [0, 0, 0, 1]);
+                if (current == undefined) {
+                    current = views.createTrafficLight(light.id, light.x, light.z);
                     current.id = light.id;
-                    current.setPosition(light.x, light.y, light.z);
-                    current.transforms.s = {x:0.3, y:2, z: 0.3};
                     trafficLights.push(current);
                 }
-                if (light.state){
-                    current.color = [0, 1, 0, 1];
-                }
-                else{
-                    current.color = [1, 0, 0, 1];
-                }
+                views.setTrafficLightState(current, light.state);
             }
         }
     }
-    catch (error){
+    catch (error) {
         console.log(error);
     }
+}
+
+/*
+ * Retrieves the static layout of the city: type and direction of every cell.
+ */
+export async function getMap(): Promise<CityMap | null> {
+    try {
+        let response = await fetch(agent_server_uri + "getMap");
+        if (response.ok) {
+            return await response.json() as CityMap;
+        }
+    }
+    catch (error) {
+        console.log(error);
+    }
+    return null;
 }

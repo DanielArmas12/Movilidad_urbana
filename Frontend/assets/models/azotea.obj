@@ -1,0 +1,26 @@
+# Movilidad Urbana - barrio popular de la CDMX (low-poly)
+# Unidades: 1 = una celda del grid (~4.5 m). Origen al nivel del suelo, frente hacia +Z, Y hacia arriba.
+# Materiales pintura1/2/3: color por instancia (fachada / acento / azotea). Ver barrio.mtl.
+# Modelo: azotea (buildings)
+mtllib barrio.mtl
+o azotea
+v -0.5 0 0.5
+v 0.5 0 0.5
+v 0.5 1 0.5
+v -0.5 1 0.5
+v 0.5 0 -0.5
+v -0.5 0 -0.5
+v -0.5 1 -0.5
+v 0.5 1 -0.5
+vn 0 0 1
+vn 0 0 -1
+vn 1 0 0
+vn -1 0 0
+vn 0 1 0
+usemtl pintura1_92
+f 1//1 2//1 3//1 4//1
+f 5//2 6//2 7//2 8//2
+f 2//3 5//3 8//3 3//3
+f 6//4 1//4 4//4 7//4
+usemtl pintura3_100
+f 4//5 3//5 8//5 7//5
