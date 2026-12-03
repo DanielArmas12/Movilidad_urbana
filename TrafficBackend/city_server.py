@@ -201,7 +201,7 @@ def updateModel():
 @app.route("/validateAttempt", methods=["GET"])
 @cross_origin()
 def validateAttempt():
-    url = "http://localhost:5000/api/"
+    url = os.environ.get("CONTEST_API_URL", "http://localhost:5000/api/")
     endpoint = "validate_attempt"
 
     data = {

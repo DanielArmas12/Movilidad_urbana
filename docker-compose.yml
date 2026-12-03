@@ -1,0 +1,16 @@
+services:
+  backend:
+    build: ./TrafficBackend
+    ports:
+      - "8585:8585"
+    environment:
+      CONTEST_API_URL: http://host.docker.internal:5000/api/
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  frontend:
+    build: ./Frontend
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
