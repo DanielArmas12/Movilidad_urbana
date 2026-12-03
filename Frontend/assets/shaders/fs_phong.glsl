@@ -7,7 +7,8 @@ in vec3 v_surfaceToView;
 in vec4 v_color;
 in vec3 v_worldPosition;
 
-//Traffic Lights
+//Luces de los semaáforos, lo hicimos con ayuda de IA, prompt y descripcion en el reporte
+//GLSL necesita un tamaño fijo para el arreglo, asi que reservamos una cantidad maximo de 80, mientras que num_focos nos dice cuantos necesitamos en verdad
 const int Max_Focos = 80;
 uniform vec3 u_focoPosition[Max_Focos];
 uniform vec4 u_focoColor[Max_Focos];
@@ -57,6 +58,8 @@ void main() {
     vec4 diffuseColor = diffuse * u_diffuseColor * u_diffuseLight * v_color;
     vec4 specularColor = specular * u_specularColor * u_specularLight;
 
+    //Ayuda de la IA, sumamos la luz de cada foco al color difusa al Foco
+    //Mientras mas lejos el foco menos iluminado, esa es la atenuacion
     for (int i = 0; i < Max_Focos; i++) {
         if(i>= u_numFocos) break;
         vec3 haciaFoco = u_focoPosition[i] - v_worldPosition;

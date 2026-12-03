@@ -17,7 +17,8 @@ out vec3 v_normal;
 out vec3 v_surfaceToLight;
 out vec3 v_surfaceToView;
 out vec4 v_color;
-out vec3 v_worldPosition;
+//Para las luces de los semaforos, IA
+out vec3 v_worldPosition; 
 
 void main() {
     // Transform the position of the vertices
@@ -29,6 +30,7 @@ void main() {
     // Get world position of the surface
     vec3 surfaceWorldPosition = (u_world * a_position).xyz;
 
+    //Pasar la posicon en el mundo al fragment shader, ayuda de la IA
     v_worldPosition = surfaceWorldPosition;
 
     // Direction from the surface to the light

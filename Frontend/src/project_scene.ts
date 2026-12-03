@@ -1,13 +1,7 @@
 /*
- * Drawing multiple objects to represent the agents from the Python server
- * Using the custom Object3D class.
- *
- * The scene shows colored cubes
- *
- * Requires running the server from the TC2008B repo:
- * TC2008B/AgentsVisualization/Server/agentsServer/agents_server.py
- *
- * Gilberto Echeverria
+ *Dibuja la ciudad con las coches, calles, casas, estacionamientos y semforos. Los coches con sus ruedas y los semfaros con luces puntuales, en base a los agentes del servidor city_server.py
+ * Basado principalmente en (0.2_lit_objects.ts ya que ahi aplicabamos las funciones de Phong y fue mas facil partir de ahi), tambien utilizamos la base de random_agents.ts y 05_multiple_lights.ts
+ * Equipo: Daniel Armas Y Vladimir Piñera
  * 2026-09-04
  */
 
@@ -26,6 +20,8 @@ import { ObjLoader } from '../libs/obj_loader_full.ts';
 
 // Functions and arrays for the communication with the API
 import { agents, initAgentsModel, update, getAgents, trafficLights, getTrafficLights, getMap, type AgentViews} from '../libs/api_connection.js';
+
+//Los OBJ fueron generados por la IA para que tuvierabn el formato adecuado para el lector OBJ, Prompt y descripción en el reporte
 import mtlString from '../assets/models_prof/barrio.mtl?raw';
 import asfaltoString from '../assets/models_prof/asfalto.obj?raw';
 import casaString from '../assets/models_prof/casaDosNiveles.obj?raw';
@@ -33,6 +29,7 @@ import cocheString from '../assets/models_prof/coche.obj?raw';
 import ruedasString from '../assets/models_prof/ruedas.obj?raw';
 import estacionamientoString from '../assets/models_prof/estacionamientoAbierto.obj?raw';
 import semaforoString from '../assets/models_prof/semaforoPoste.obj?raw';
+
 // Define the shader code, using GLSL 3.00
 import vsPhongGLSL from '../assets/shaders/vs_phong.glsl?raw';
 import fsPhongGLSL from '../assets/shaders/fs_phong.glsl?raw';
@@ -44,12 +41,13 @@ interface MapCell {
     type: string;
     direction: string | null;
 }
+
+
 interface CityMap {
     width: number;
     height: number;
     cells: MapCell[];
 }
-
 
 const direcciones: Record<string, number[]> = {
     Up: [0, 1],
@@ -58,11 +56,11 @@ const direcciones: Record<string, number[]> = {
     Right: [1, 0],
 };
 
-
 function yawTo(d: number[]): number {
     return Math.atan2(d[0], d[1]);
 }
 
+//Variable para los colores de los objetos
 const blanco: Color = [1, 1, 1, 1];
 const asfalto: Color = [0.32, 0.32, 0.34, 1];
 const coche: Color = [0.8, 0.15, 0.15, 1]; 
@@ -80,13 +78,19 @@ class APILitScene extends Scene {
     lights: Light3D[] = [];
     elapsed: number = 0;
     updating: boolean = false;
-    viaje: number = 0;
     cityObject: Object3DProgram[] = [];
+
+    //La parte de las luces puntuales que tuvieran como un foco por semaforo, se resolvio con ayuda de la AI, propmt y descripcion en el reporte
     focoIndex = new Map<Object3DProgram, number>();
     focoPositions: number[] = [];
     focoColors: number[] = [];
+
+    //Las ruedas se dibujan en el mismo modelo 4 veces con matrices distintas
     rueda: Object3DProgram;
     giro = new Map<Object3DProgram, number>();
+
+    //Para que el movimiento de los coches se diera de manera fluida lo hicimos nosotros, el problema era que los coches se iban "trabando", entonces utilizamos la IA para ayudarnos a quitar este problema, prompt y descripcion en el reporte
+    viaje: number = 0;
     ultima = new Map<Object3DProgram, number[]>();
     desde = new Map<Object3DProgram, number[]>();
     hacia = new Map<Object3DProgram, number[]>();
@@ -96,7 +100,7 @@ class APILitScene extends Scene {
         [ 0.165, 0.07, -0.23, 0], 
         [-0.165, 0.07, -0.23, Math.PI],
     ];
-   celdas = new Map<string, MapCell>();
+    celdas = new Map<string, MapCell>();
 
     constructor(gl: WebGL2RenderingContext) {
         super(gl, {
@@ -114,6 +118,7 @@ class APILitScene extends Scene {
         // Make the camera respond to keyboard events
         this.camera.setupControls();
 
+        //Nuestro Sol, la luz principal
         this.lights.push(new Light3D(
             0,                      // ID
             [10, 60, 40],            // Position
@@ -124,7 +129,8 @@ class APILitScene extends Scene {
 
         const loader = new ObjLoader();
 
-        // Create a base object for the agens
+
+        // Primero cargamos los colores y luego cargamos un objeto base por modelo, despues hacemos copias para cada celda segun que agente
         loader.loadMtl(mtlString);
         this.addObject('aslfalto', 'phong', loader.loadObj(asfaltoString), blanco);
         this.addObject('casa', 'phong', loader.loadObj(casaString), blanco);
@@ -135,10 +141,12 @@ class APILitScene extends Scene {
 
     }
 
+    //Utilizamos prepareObject para dibujar cada objeto con su propia matriz, debido a que se nos pedia que los coches y las ruedas se movieran nos basamos en 0.2_lit_objects.ts pero tuvimos que separarlo para poder reusarla con las ruedas
     prepareObject(object: Object3DProgram, viewProjectionMatrix: Mat4): void {
         this.drawWithMatrix(object, this.worldMatrix(object), viewProjectionMatrix);
     }
 
+    //Calculamos la matriz de mundo, para escalar, rotar y trasladar
     worldMatrix(object: Object3DProgram): Mat4 {
         // Get the WebGL context and program info
 
@@ -163,6 +171,7 @@ class APILitScene extends Scene {
         return transforms;
     }
 
+    //Manda las matrices y colores al shader para dibujar el objeto
     drawWithMatrix(object: Object3DProgram, transforms: Mat4, viewProjectionMatrix: Mat4): void{
 
 
@@ -183,12 +192,14 @@ class APILitScene extends Scene {
             u_shininess: object.shininess,
         }
 
+        //Aqui son los 4 pasos necesarios para dibujar: escogemos el shader, mandamos los uniforms, escogemos el modelo y se dibuja
         this.gl.useProgram(object.programInfo.program);
         twgl.setUniforms(object.programInfo, uniforms);
         this.gl.bindVertexArray(object.vao);
         twgl.drawBufferInfo(this.gl, object.bufferInfo);
     }
 
+    //Pone una copia del modelo en la celda en x y en z, giarada en yaw radianes para que este bien orientada
     place(modelo: string, x: number, z: number, yaw: number, color: Color): Object3DProgram {
         const obj = this.duplicateObject(modelo + '_' + x + '_' + z, modelo, color);
         obj.setPosition(x, 0, z);
@@ -197,6 +208,7 @@ class APILitScene extends Scene {
         return obj;
     }
 
+    //Contruimos la ciudad con el mapa que manda el servidor
     buildCity(map: CityMap): void{
         for (const celda of map.cells){
             this.celdas.set(celda.x + ',' + celda.z, celda)
@@ -218,6 +230,7 @@ class APILitScene extends Scene {
         this.camera.target = {x: (map.width - 1) /2, y: 0, z: (map.height - 1) / 2};
     }
 
+    //Direccion de la calle en x y z o nula si no es calle
     direccion(x: number, z: number): number[] | null {
         const celda = this.celdas.get(x + ',' + z);
         if (celda == undefined || celda.direction == null) {
@@ -226,6 +239,7 @@ class APILitScene extends Scene {
         return direcciones[celda.direction];
     }
 
+    //El angulo para que una casa o estacionamiento mire hacia la callde de al lado
     mirarCalle(x: number, z: number): number {
         const lados = [[0, 1], [0, -1], [1, 0], [-1, 0]];
         for (const lado of lados) {
@@ -237,6 +251,7 @@ class APILitScene extends Scene {
         return 0;
     }
 
+    //Lo llama api_connection cuando aparece un nuevo coche
     createCar(id: string, x: number, z: number): Object3DProgram {
         const car = this.duplicateObject('car' + id, 'coche', coche); 
         car.setPosition(x, 0, z);
@@ -247,6 +262,7 @@ class APILitScene extends Scene {
         return car;
     }
 
+    //Lo llama api_connection por cada semaforo, se crea en direccion contraria a la calle
     createTrafficLight(id: string, x: number, z: number): Object3DProgram {
         let yaw = 0;
         const d = this.direccion(x, z);
@@ -256,12 +272,14 @@ class APILitScene extends Scene {
         const poste = this.duplicateObject('light' + id, 'semaforo', blanco);
         poste.setPosition(x, 0, z);
         poste.transforms.rr.y = yaw;
+        //Guardamos un foco con 1 de altura y empieza en rojo, ayuda con AI, descripcion y propmt en el reporte
         this.focoIndex.set(poste, this.focoIndex.size);
         this.focoPositions.push(x, 1, z);
         this.focoColors.push(1, 0, 0, 1);
         return poste;
     }
 
+    //El cambio de color del foco, entre verde o rojo, ayuda con AI, descripcion y propmpt en el reporte
     setTrafficLightState(light: Object3DProgram, green: boolean): void {
         const i = this.focoIndex.get(light);
         if (i == undefined) {
@@ -294,6 +312,7 @@ class APILitScene extends Scene {
             u_ambientLight: this.lights[0].ambient,
             u_diffuseLight: this.lights[0].diffuse,
             u_specularLight: this.lights[0].specular,
+            //Luces puntuales de los semaforos, la atenuacion es = 1/costante + lineal*d + cuadratica*d al cuadrado). Ayuda de AI
             u_numFocos: this.focoIndex.size,
             u_focoPosition: this.focoPositions,
             u_focoColor: this.focoColors,
@@ -311,32 +330,41 @@ class APILitScene extends Scene {
         this.camera.checkKeys();
         const viewProjectionMatrix = this.camera.setupViewProjection(gl);
 
+        //Dibujar la ciudad
         for (const obj of this.cityObject){
             this.prepareObject(obj, viewProjectionMatrix);
         }
+
+        //Ayuda de la AI, propmt y descripcion en el reporte: El movimiento fluido donde t va de 0 a 1 durante el viaje, donde desde vale y hacia vale 1
+        //Dura mas que updateDelay para que no se detenga entre cada paso
         const duracion = this.settings.updateDelay * 1.2;
         const t = Math.min(this.viaje / Math.max(duracion, 1), 1);
         for (const car of agents) {
+            //Guarda la posicon real del servidor para regresarla al final
             const real = car.posArray;
             let nueva = this.hacia.get(car);
             if (nueva == undefined) {
                 nueva = [real[0], real[2]];
             }
+            //Cuanto tiene que avnazar en este viaje
             let vieja = this.desde.get(car);
             if (vieja == undefined) {
                 vieja = nueva;
             }
             const dx = nueva[0] - vieja[0];
             const dz = nueva[1] - vieja[1];
+            //atan2(sin, cos) deja la diferencia entre -pi y pi para que gire por el lado corto
             if (dx != 0 || dz != 0) {
                 const meta = Math.atan2(dx, dz);
                 let diff = meta - car.transforms.rr.y;
                 diff = Math.atan2(Math.sin(diff), Math.cos(diff));
                 car.transforms.rr.y += diff * Math.min(1, deltaTime / 150);
             }
+            //Posicion intermedia
             const x = vieja[0] + dx * t;
             const z = vieja[1] + dz * t;
             car.setPosition(x, 0, z);
+            //Las ruedas giran segun lo que avanzo el coche desde el cuadro anteiror que es igual a (avance/radio de la rueda=angulo)
             let antes = this.ultima.get(car);
             if (antes == undefined) {
                 antes = [x, z];
@@ -350,16 +378,20 @@ class APILitScene extends Scene {
             this.giro.set(car, giro);
             this.ultima.set(car, [x, z]);
 
+            //Dibujamos el coche
             const matrizCoche = this.worldMatrix(car);
             this.drawWithMatrix(car, matrizCoche, viewProjectionMatrix);
+            //Ciclo para la rueda, en donde la rueda es igual a coche x trasladar(posicion) x rotarY(lado) x rotarX(giro)
             for (const [lx, ly, lz, lado] of this.ruedas) {
                 let local: Mat4 = M4.rotationX(giro);
                 local = M4.multiply(M4.rotationY(lado), local);
                 local = M4.multiply(M4.translation(V3.create(lx, ly, lz)), local);
                 this.drawWithMatrix(this.rueda, M4.multiply(matrizCoche, local), viewProjectionMatrix);
             }
+            //Regresas la posicon real 
             car.setPosition(real[0], real[1], real[2]);
         }
+        //Dibujas los semaforos
         for(const poste of trafficLights){
             this.prepareObject(poste, viewProjectionMatrix);
         }
@@ -371,15 +403,16 @@ class APILitScene extends Scene {
             this.elapsed = 0;
             this.updating = true;
             await update(this);
+            //Empezar un viaje nuevo aparece de donde se dibuj por ultima vez y a a la posicon nueva del servidor, la variable hacia solo se cambia aqui que es cuando el update ya termino sino se traban los coches
             this.viaje=0;
             for (const car of agents) {
-            const u = this.ultima.get(car);
-            if (u != undefined) {
-                this.desde.set(car, u);
+                const u = this.ultima.get(car);
+                if (u != undefined) {
+                    this.desde.set(car, u);
+                }
+                const p = car.posArray;
+                this.hacia.set(car, [p[0], p[2]]);
             }
-            const p = car.posArray;
-            this.hacia.set(car, [p[0], p[2]]);
-        }
             this.updating=false;
         }
 
@@ -427,10 +460,12 @@ async function main(): Promise<number> {
     // Initialize the agents model
     await initAgentsModel();
 
+    //Pedir el mapa al servidor y contruir la ciudad
     const map = await getMap();
     if (map != null){
         scene.buildCity(map);
     }
+    //Pedir los coches y semaforos
     await getAgents(scene);
     await getTrafficLights(scene);
 
