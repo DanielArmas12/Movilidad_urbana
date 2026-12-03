@@ -35,6 +35,8 @@ import vsPhongGLSL from '../assets/shaders/vs_phong.glsl?raw';
 import fsPhongGLSL from '../assets/shaders/fs_phong.glsl?raw';
 
 
+//Ponemos interface para generar como el molde con los datos que debe traer cada tipo
+//Este molde es el de una celda del mapa, nos dice que cada celda debe traer: posicion, que hay ahi y hacia donde va la calle, para casas y estacionamientos es null
 interface MapCell {
     x: number;
     z: number;
@@ -42,13 +44,14 @@ interface MapCell {
     direction: string | null;
 }
 
-
+//Molde para todo el mapa, debe traer ancho, alto y todas sus celdas
 interface CityMap {
     width: number;
     height: number;
     cells: MapCell[];
 }
 
+//Para cada direccion de las calles, tenemos cuanto avanza un coche tanto en x y en z
 const direcciones: Record<string, number[]> = {
     Up: [0, 1],
     Down: [0, -1],
@@ -56,6 +59,7 @@ const direcciones: Record<string, number[]> = {
     Right: [1, 0],
 };
 
+//Funcion para saber cuanto hay que girar un objeto para que mire hacia la direccion correcta d.
 function yawTo(d: number[]): number {
     return Math.atan2(d[0], d[1]);
 }
