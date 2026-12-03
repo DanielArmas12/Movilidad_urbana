@@ -79,12 +79,21 @@ class Traffic_Light(FixedAgent):
         self.cell = cell
         self.state = state
         self.timeToChange = timeToChange
+        
+    def changeDirection(self):
+        return self.model.direction_of(self.cell) in ("Up", "Down")
+    
+    def queueCars(self):
+        dx, dy = Moves[self.model.direction_of(self.cell)]
+        x, y = self.cell.coordinate
+        back = self.model.cell_at(x - dx, y - dy)
+        return back is not None and self.model.get_agent(back, Car) is not None
 
     def step(self):
         """ 
         To change the state (green or red) of the traffic light in case you consider the time to change of each traffic light.
         """
-        self.state = self.model.steps % 10 < 7
+        self.state = (self.model.phase_ns == self.changeDirection())
 
 class Destination(FixedAgent):
     """

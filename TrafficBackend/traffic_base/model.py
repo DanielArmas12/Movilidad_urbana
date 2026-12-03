@@ -25,6 +25,8 @@ class CityModel(Model):
         self.traffic_lights = []
         self.destinations = []
         self.arrived = 0
+        self.phase_ns = True
+        self.time_phase = 0
         self.visits = {}
         self.generated = 0
         self.current = 0
@@ -168,9 +170,30 @@ class CityModel(Model):
         if spawned == 0:
             self.running = False
             print("Simulación detenida: ya no se pueden agregar más coches")
-
+            
+    def change_phase(self):
+        self.time_phase += 1
+        ns = 0 # Norte - sur
+        eo = 0 # Este - oeste
+        
+        for trafficLight in self.traffic_lights:
+            if trafficLight.queueCars():
+                if trafficLight.changeDirection():
+                    ns += 1
+                else:
+                    eo += 1
+                    
+        green = ns if self.phase_ns else eo
+        red = eo if self.phase_ns else ns
+        
+        if self.time_phase >= 10 or (self.phase_ns >= 3 and red > green):
+            self.phase_ns = not self.phase_ns
+            self.time_phase = 0
+            
+        
     def step(self):
         """Advance the model by one step."""
+        self.change_phase()
         self.agents.shuffle_do("step")
         
         for cell in self.visits:
