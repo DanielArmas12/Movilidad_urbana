@@ -11,7 +11,6 @@
 import { randomColor } from '../libs/color.ts';
 import { Object3DProgram } from './object3d_multi_shader';
 import { Scene } from '../libs/scene_multi_shader.js';
-import { type CityMap } from '../src/city.ts';
 
 /*
  * The scene decides which 3D model represents each agent. These callbacks
@@ -190,11 +189,11 @@ export async function getTrafficLights(views: AgentViews) {
 /*
  * Retrieves the static layout of the city: type and direction of every cell.
  */
-export async function getMap(): Promise<CityMap | null> {
+export async function getMap() {
     try {
         let response = await fetch(agent_server_uri + "getMap");
         if (response.ok) {
-            return await response.json() as CityMap;
+            return await response.json();
         }
     }
     catch (error) {
