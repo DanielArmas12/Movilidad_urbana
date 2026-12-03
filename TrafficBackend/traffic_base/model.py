@@ -4,6 +4,7 @@ from .agent import *
 import json
 import networkx as nx
 
+SPAWN_CARS_EVERY_SECOND = 10
 
 class CityModel(Model):
     """
@@ -202,7 +203,7 @@ class CityModel(Model):
             cell = car.cell.coordinate
             self.visits[cell] = self.visits.get(cell, 0) + 1
         
-        if self.steps % 2 == 0:
+        if self.steps % SPAWN_CARS_EVERY_SECOND == 0:
             self.spawn_cars()
         self.current = self.generated - self.arrived
         print(f"Step {self.steps}: generados {self.generated}, llegaron {self.arrived}, circulando {self.current}")

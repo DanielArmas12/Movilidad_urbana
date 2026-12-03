@@ -3,6 +3,8 @@
 # Octavio Navarro. 2024
 
 import os
+import json
+import requests
 from flask import Flask, request, jsonify
 from flask_cors import CORS, cross_origin
 from traffic_base.agent import *
@@ -193,6 +195,32 @@ def updateModel():
         except Exception as e:
             print(e)
             return jsonify({"message": "Error during step."}), 500
+
+
+# This route sends the current counters to the contest API to test the connection.
+@app.route("/validateAttempt", methods=["GET"])
+@cross_origin()
+def validateAttempt():
+    url = "http://localhost:5000/api/"
+    endpoint = "validate_attempt"
+
+    data = {
+        "year": 2026,
+        "classroom": 322,
+        "name": "Equipo 12",
+        "current_cars": cityModel.current,
+        "total_arrived": cityModel.arrived,
+        "total_spawned": cityModel.generated,
+    }
+    headers = {"Content-Type": "application/json"}
+
+    try:
+        response = requests.post(url + endpoint, data=json.dumps(data), headers=headers)
+        print("Request " + ("successful" if response.status_code == 200 else "failed"), "Status code:", response.status_code)
+        return jsonify(response.json()), response.status_code
+    except Exception as e:
+        print(e)
+        return jsonify({"message": "Error connecting to the contest API"}), 500
 
 
 if __name__ == "__main__":
