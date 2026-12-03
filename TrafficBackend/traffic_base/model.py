@@ -25,6 +25,7 @@ class CityModel(Model):
         self.traffic_lights = []
         self.destinations = []
         self.arrived = 0
+        self.visits = {}
         self.generated = 0
         self.current = 0
 
@@ -144,10 +145,13 @@ class CityModel(Model):
 
     def heuristica(self, a, b):
         return (abs(a[0] - b[0]) + abs(a[1] - b[1]))
+    
+    def cost(self, a, b, data):
+        return 1 + 2 * self.visits.get(b, 0)
 
     def find_path(self, start, goal):
         try:
-            coordenadas = nx.astar_path(self.graph, start.coordinate, goal.coordinate, heuristic=self.heuristica)
+            coordenadas = nx.astar_path(self.graph, start.coordinate, goal.coordinate, heuristic=self.heuristica, weight=self.cost)
         except nx.NetworkXNoPath:
             return []
         return [self.grid[c] for c in coordenadas[1:]]
@@ -168,7 +172,14 @@ class CityModel(Model):
     def step(self):
         """Advance the model by one step."""
         self.agents.shuffle_do("step")
-        if self.steps % 10 == 0:
+        
+        for cell in self.visits:
+            self.visits[cell] *= 0.95
+        for car in self.agents_by_type[Car]:
+            cell = car.cell.coordinate
+            self.visits[cell] = self.visits.get(cell, 0) + 1
+        
+        if self.steps % 2 == 0:
             self.spawn_cars()
         self.current = self.generated - self.arrived
         print(f"Step {self.steps}: generados {self.generated}, llegaron {self.arrived}, circulando {self.current}")

@@ -17,6 +17,7 @@ class Car(CellAgent):
         self.cell = cell
         self.destination = destination
         self.path = model.find_path(cell, destination)
+        self.wait = 0
 
     def can_move(self, cell):
         for i in cell.agents:
@@ -45,7 +46,15 @@ class Car(CellAgent):
             return
         siguiente = self.path[0]
         if not self.can_move(siguiente) or self.must_yield(siguiente):
+            self.wait += 1
+            if self.wait >= 5:
+                self.wait = 0
+                new = self.model.find_path(self.cell, self.destination)
+                if new:
+                    self.path = new
             return
+        self.wait = 0
+        
         self.cell = siguiente
         self.path.pop(0)
         if self.cell == self.destination:
@@ -75,8 +84,7 @@ class Traffic_Light(FixedAgent):
         """ 
         To change the state (green or red) of the traffic light in case you consider the time to change of each traffic light.
         """
-        if self.model.steps % self.timeToChange == 0:
-            self.state = not self.state
+        self.state = self.model.steps % 10 < 7
 
 class Destination(FixedAgent):
     """
