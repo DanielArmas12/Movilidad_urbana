@@ -185,6 +185,9 @@ def updateModel():
                     "message": f"Model updated to step {currentStep}.",
                     "currentStep": currentStep,
                     "running": cityModel.running,
+                    "generated": cityModel.generated,
+                    "arrived": cityModel.arrived,
+                    "current": cityModel.current,
                 }
             )
         except Exception as e:

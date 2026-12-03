@@ -25,6 +25,8 @@ class CityModel(Model):
         self.traffic_lights = []
         self.destinations = []
         self.arrived = 0
+        self.generated = 0
+        self.current = 0
 
         # Load the map file. The map file is a text file where each character represents an agent.
         with open("city_files/2025_base.txt") as baseFile:
@@ -69,6 +71,7 @@ class CityModel(Model):
         ]
         self.graph = self.build_graph()
         self.spawn_cars()
+        self.current = self.generated - self.arrived
         self.running = True
 
     def get_agent(self, cell, kind):
@@ -157,6 +160,7 @@ class CityModel(Model):
             destination = self.random.choice(self.destinations)
             Car(self, corner, destination)
             spawned += 1
+            self.generated += 1
         if spawned == 0:
             self.running = False
             print("Simulación detenida: ya no se pueden agregar más coches")
@@ -166,3 +170,5 @@ class CityModel(Model):
         self.agents.shuffle_do("step")
         if self.steps % 10 == 0:
             self.spawn_cars()
+        self.current = self.generated - self.arrived
+        print(f"Step {self.steps}: generados {self.generated}, llegaron {self.arrived}, circulando {self.current}")
